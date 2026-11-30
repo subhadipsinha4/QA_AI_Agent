@@ -1,0 +1,37 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python runtime and local indexes
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+data/
+qdrant_storage/
+postgres_data/
+*.log
+
+# Company data and repository checkouts (readable locally by the ingestion worker)
+/selenium_repo/**
+!/selenium_repo/README.md
+/playwright_repo/**
+!/playwright_repo/README.md
+/test_cases/**
+!/test_cases/README.md
+/api_samples/**
+!/api_samples/README.md
+/jira_tickets/**
+!/jira_tickets/README.md
+!/jira_tickets/snapshots/
+!/jira_tickets/attachments/
+/requirements/**
+!/requirements/README.md
+!/requirements/PRD/
+!/requirements/SRS/
+!/requirements/BRD/
+!/requirements/FRD/

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA Assistance</title>
+  <style>
+    :root { color-scheme: light; --ink:#172b4d; --muted:#64748b; --line:#e5eaf1; --blue:#3157d5; --wash:#f7f8fa; --green:#067647; --amber:#b54708; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--wash); color:var(--ink); font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:22px max(24px,calc((100vw - 1360px)/2)); }
+    h1 { margin:0; font-size:25px; letter-spacing:-.03em; }
+    header p { margin:4px 0 0; color:var(--muted); }
+    main { max-width:1400px; margin:24px auto; padding:0 22px; }
+    .connect-panel,.panel,.resource-panel,.metric { background:#fff; border:1px solid var(--line); border-radius:12px; }
+    .connect-panel { padding:12px 16px; display:flex; gap:12px; align-items:center; margin-bottom:16px; }
+    .connect-panel p { margin:4px 0 0; }
+    .connect-fields { display:flex; gap:8px; align-items:end; }
+    .connect-fields label { flex:1; margin:0; }
+    .workspace { display:grid; grid-template-columns: 250px minmax(0, 1fr); gap:16px; align-items:start; }
+    .resource-panel { padding:16px; position:sticky; top:14px; }
+    .resource-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .resource-head p { margin:2px 0 12px; }
+    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+    .metric { border-radius:9px; padding:10px; }
+    .metric strong { display:block; font-size:20px; line-height:1.2; }
+    .metric span { color:var(--muted); font-size:11px; }
+    .resource-controls { display:grid; grid-template-columns:1fr 130px; gap:8px; margin:12px 0; }
+    .resource-list { max-height:390px; overflow:auto; border-top:1px solid var(--line); }
+    .resource-row { padding:11px 4px; border-bottom:1px solid var(--line); }
+    .resource-row strong { display:block; overflow-wrap:anywhere; font-size:13px; }
+    .resource-row small { display:block; color:var(--muted); margin-top:3px; }
+    .resource-row button { margin-top:7px; padding:6px 9px; font-size:12px; }
+    #source-groups { display:block; margin:12px 0; }
+    .source-check { padding:10px 4px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:center; }
+    .source-check .dot { width:9px;height:9px;border-radius:50%;background:#cbd5e1; flex:none; }
+    .source-check.ready .dot { background:#12a36d; box-shadow:0 0 0 3px #dcfce7; }
+    .source-check strong { display:block;font-size:13px; }
+    .source-check small { display:block;color:var(--muted);font-size:11px; }
+    .empty { color:var(--muted); font-size:13px; padding:16px 4px; }
+    .pill { display:inline-block; border-radius:999px; background:#ecfdf3; color:var(--green); padding:2px 8px; font-size:11px; font-weight:650; }
+    .pill.pending { background:#fffaeb; color:var(--amber); }
+    .preview { margin-top:12px; max-height:260px; overflow:auto; }
+    .preview article { padding:10px; background:#f8fafc; border:1px solid var(--line); border-radius:8px; margin:8px 0; }
+    .preview article strong { font-size:12px; }
+    .preview article pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.45 ui-monospace,monospace; margin:6px 0 0; }
+    aside h2,.panel h2 { margin:0 0 10px; font-size:15px; }
+    label { display:block; margin:12px 0 6px; font-weight:600; font-size:13px; }
+    input,textarea { width:100%; border:1px solid #d0d5dd; border-radius:8px; padding:10px 11px; font:inherit; }
+    input:focus,textarea:focus { outline:3px solid #d1e0ff; border-color:var(--blue); }
+    button { border:0; border-radius:8px; padding:10px 14px; font:600 14px system-ui,sans-serif; cursor:pointer; background:var(--blue); color:white; }
+    button:disabled { opacity:.55; cursor:wait; }
+    .secondary { background:#eef4ff; color:#1849a9; width:100%; }
+    .hint,.status { color:var(--muted); font-size:12px; }
+    .status { min-height:18px; margin-top:10px; }
+    .panel { min-height:calc(100vh - 165px); display:flex; flex-direction:column; overflow:hidden; }
+    .chat-locked { padding:18px; margin:auto; text-align:center; color:var(--muted); max-width:460px; }
+    .panel-head { padding:18px 20px; border-bottom:1px solid var(--line); }
+    #messages { flex:1; padding:20px; overflow:auto; }
+    .message { overflow-wrap:anywhere; margin:0 0 18px; padding:16px 18px; border-radius:12px; background:#f2f4f7; }
+    .message.user { background:#eff8ff; margin-left:10%; }
+    .message.assistant { margin-right:10%; white-space:normal; }
+    .message.assistant p { margin:0 0 12px; }
+    .message.assistant h1,.message.assistant h2,.message.assistant h3 { margin:18px 0 8px; line-height:1.3; }
+    .message.assistant ul,.message.assistant ol { padding-left:24px; margin:8px 0 14px; }
+    .table-scroll { max-width:100%; overflow-x:auto; margin:14px 0; border:1px solid #d0d5dd; border-radius:8px; }
+    .message.assistant table { border-collapse:collapse; width:max-content; min-width:100%; table-layout:auto; }
+    .message.assistant th,.message.assistant td { border:1px solid #d0d5dd; padding:9px 12px; text-align:left; vertical-align:top; min-width:130px; max-width:360px; white-space:normal; overflow-wrap:break-word; word-break:normal; }
+    .message.assistant th { background:#e9eef7; }
+    .message.assistant code { font:0.9em ui-monospace,SFMono-Regular,monospace; background:#e8edf5; border-radius:4px; padding:2px 5px; }
+    .message.assistant pre { background:#172033; color:#eef3ff; border-radius:9px; padding:14px; overflow:auto; }
+    .message.assistant pre code { color:inherit; background:none; padding:0; }
+    .sources { margin:8px 0 18px 12px; color:#475467; font-size:13px; }
+    .sources a { color:#175cd3; }
+    .sources { margin-right:10%; }
+    @media(max-width:520px) { .message.assistant {margin-right:0;} .message.user {margin-left:0;} }
+    form { padding:16px; border-top:1px solid var(--line); display:flex; gap:10px; align-items:flex-end; background:#fff; }
+    textarea { min-height:48px; max-height:180px; resize:vertical; }
+    @media(max-width:820px) { .workspace { grid-template-columns:1fr; } .resource-panel {position:static;} .connect-panel { grid-template-columns:1fr; } .connect-fields { align-items:end; } }
+    @media(max-width:520px) { .metrics { grid-template-columns:repeat(2,1fr); } .resource-controls { grid-template-columns:1fr; } .connect-fields { display:grid; grid-template-columns:1fr auto; } .connect-fields label { grid-column:1/-1; } .panel { min-height:65vh; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QA Assistance</h1>
+    <p>Your QA knowledge, repos, test cases, Jira tickets, and requirements in one place.</p>
+  </header>
+  <main>
+    <section class="connect-panel" aria-label="Local knowledge base status">
+      <div><strong>Local knowledge base</strong> <span class="hint">Ready for this machine</span></div>
+      <div id="status" class="status" role="status">Loading source and ingestion status…</div>
+    </section>
+    <div class="workspace">
+      <section class="resource-panel" aria-label="Indexed resources">
+        <div class="resource-head"><div><h2>Knowledge sources</h2><p id="sync-summary" class="hint">Checking your sources…</p></div></div>
+        <div style="display:flex;gap:8px;margin:10px 0"><button id="ingest" type="button" disabled>Refresh sources</button><button id="refresh" class="secondary" style="width:auto" type="button" disabled>Update view</button></div>
+        <div class="metrics">
+          <div class="metric"><strong id="metric-sources">—</strong><span>Sources</span></div>
+          <div class="metric"><strong id="metric-chunks">—</strong><span>Search chunks</span></div>
+          <div class="metric"><strong id="metric-runs">—</strong><span>Last ingestion</span></div>
+        </div>
+        <div id="source-groups" aria-label="Sources by type"></div>
+        <details style="margin-top:16px"><summary style="cursor:pointer;color:#3157d5;font-weight:600">Browse indexed files</summary>
+          <div class="resource-controls"><input id="resource-search" type="search" placeholder="Search files, tests, or Jira keys" aria-label="Search resources"><select id="resource-type" aria-label="Filter by source type"><option value="">All source types</option></select></div>
+          <div id="resource-list" class="resource-list"><div class="empty">No files indexed yet.</div></div>
+          <button id="more-sources" class="secondary" style="display:none;width:100%;margin-top:10px" type="button">Load more files</button>
+          <div id="preview" class="preview" aria-live="polite"></div>
+        </details>
+      </section>
+      <section class="panel" aria-label="Chat">
+        <div class="panel-head"><h2>Ask a question</h2><div class="hint">Get an answer grounded in your connected QA sources, with citations.</div></div>
+        <div id="chat-lock" class="chat-locked">Connect and complete a successful ingestion run to unlock questions.</div>
+        <div id="messages" aria-live="polite"></div>
+        <form id="chat-form" hidden>
+          <textarea id="question" placeholder="Ask about a framework, test case, Jira issue, requirement, or failure…" required minlength="3"></textarea>
+          <button id="send" type="submit">Ask</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script>
+    const statusEl = document.getElementById("status");
+    const messages = document.getElementById("messages");
+    const resourceList = document.getElementById("resource-list");
+    let indexedSources = [];
+    let visibleLimit = 100;
+
+    const typeLabels = {
+      selenium_code: "Selenium repo", playwright_code: "Playwright repo", test_case: "Test cases",
+      jira: "Jira tickets", jira_snapshot: "Jira tickets", requirement: "Requirements",
+    };
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, { ...options, headers: { ...(options.headers || {}) } });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || `Request failed (${response.status}).`);
+      return body;
+    }
+
+    function renderSources() {
+      const search = document.getElementById("resource-search").value.trim().toLowerCase();
+      const type = document.getElementById("resource-type").value;
+      const rows = indexedSources.filter(source => {
+        const text = `${source.title} ${source.source_type} ${source.locator} ${source.source_id}`.toLowerCase();
+        return (!type || source.source_type === type) && (!search || text.includes(search));
+      });
+      resourceList.replaceChildren();
+      if (!rows.length) {
+        const empty = document.createElement("div"); empty.className = "empty";
+        empty.textContent = indexedSources.length ? "No resources match this filter." : "No indexed resources yet. Run ingestion or add source files.";
+        resourceList.appendChild(empty); return;
+      }
+      for (const source of rows.slice(0, visibleLimit)) {
+        const row = document.createElement("div"); row.className = "resource-row";
+        const title = document.createElement("strong"); title.textContent = source.title || source.source_id;
+        const meta = document.createElement("small");
+        const typeName = typeLabels[source.source_type] || source.source_type;
+        meta.textContent = `${typeName} · ${source.chunks} chunks · ${source.locator}`;
+        const button = document.createElement("button"); button.type = "button"; button.className = "secondary"; button.textContent = "Preview indexed text";
+        button.addEventListener("click", () => previewSource(source, button));
+        row.append(title, meta, button); resourceList.appendChild(row);
+      }
+      const more = document.getElementById("more-sources");
+      more.style.display = rows.length > visibleLimit ? "block" : "none";
+      more.textContent = `Load more sources (${Math.min(100, rows.length - visibleLimit)} of ${rows.length - visibleLimit} remaining)`;
+    }
+
+    async function previewSource(source, button) {
+      const preview = document.getElementById("preview");
+      button.disabled = true; button.textContent = "Loading…";
+      try {
+        const data = await api(`/api/v1/chunks?source_id=${encodeURIComponent(source.source_id)}&limit=3`);
+        preview.replaceChildren();
+        const heading = document.createElement("h3"); heading.textContent = `Indexed text · ${source.title || source.source_id}`; preview.appendChild(heading);
+        for (const chunk of data.chunks || []) {
+          const article = document.createElement("article");
+          const label = document.createElement("strong"); label.textContent = `${chunk.metadata?.case_id || chunk.metadata?.jira_key || "Chunk"} · ${chunk.locator}`;
+          const text = document.createElement("pre"); text.textContent = chunk.content;
+          article.append(label, text); preview.appendChild(article);
+        }
+        if (!data.chunks?.length) preview.textContent = "No chunk text is available for this source.";
+      } catch (error) { preview.textContent = `Unable to load preview: ${error.message}`; }
+      finally { button.disabled = false; button.textContent = "Preview indexed text"; }
+    }
+
+    async function loadWorkspace() {
+      const [sourceData, runData, statusData] = await Promise.all([
+        api("/api/v1/sources"), api("/api/v1/ingestion/runs"), api("/api/v1/status"),
+      ]);
+      indexedSources = sourceData.sources || [];
+      visibleLimit = 100;
+      const runs = runData.runs || [];
+      const latest = runs[0];
+      const summary = sourceData.summary || {};
+      const counts = new Map(Object.entries(summary.by_type || {}).map(([key, value]) => [key, Number(value.sources || 0)]));
+      document.getElementById("metric-sources").textContent = Number(summary.sources ?? indexedSources.length).toLocaleString();
+      document.getElementById("metric-chunks").textContent = Number(summary.chunks ?? 0).toLocaleString();
+      document.getElementById("metric-runs").textContent = latest ? latest.status : "—";
+      const profiles = [
+        ["selenium_code", "Selenium", "selenium_repo/"], ["playwright_code", "Playwright", "playwright_repo/"],
+        ["test_case", "Test cases (CSV / XLSX)", "test_cases/"], ["jira_snapshot", "Jira tickets (Markdown)", "jira_tickets/"],
+        ["requirement", "Requirements / PRDs (CSV / PDF)", "requirements/"],
+      ];
+      const host = document.getElementById("source-groups"); host.replaceChildren();
+      for (const [type, label, folder] of profiles) {
+        const count = counts.get(type) || 0;
+        const row = document.createElement("div"); row.className = `source-check${count ? " ready" : ""}`;
+        const dot = document.createElement("span"); dot.className = "dot";
+        const text = document.createElement("div");
+        const title = document.createElement("strong"); title.textContent = label;
+        const detail = document.createElement("small"); detail.textContent = `${folder} · ${count.toLocaleString()} indexed`;
+        text.append(title, detail); row.append(dot, text); host.appendChild(row);
+      }
+      const jiraCount = counts.get("jira_snapshot") || 0;
+      const lastAt = latest?.finished_at || latest?.started_at;
+      document.getElementById("sync-summary").textContent = `${jiraCount} Jira ticket Markdown source(s)${lastAt ? ` · last run ${new Date(lastAt).toLocaleString()}` : " · ingestion has not run"}`;
+      const select = document.getElementById("resource-type"); const chosen = select.value;
+      select.replaceChildren(new Option("All source types", ""));
+      for (const [type, count] of counts) select.add(new Option(`${typeLabels[type] || type} (${count})`, type));
+      select.value = counts.has(chosen) ? chosen : "";
+      const ready = Boolean(latest && latest.status === "success");
+      document.getElementById("chat-form").hidden = !ready;
+      document.getElementById("chat-lock").hidden = ready;
+      document.getElementById("chat-lock").textContent = ready ? "" : (latest?.status === "running" ? "Ingestion is running. Questions will unlock when it finishes successfully." : "Run ingestion and wait for a successful completion to unlock questions.");
+      document.getElementById("sync-summary").textContent += ready ? " · knowledge base ready" : " · waiting for successful ingestion";
+      renderSources();
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+    }
+
+    function renderMarkdown(text) {
+      const lines = String(text).replace(/\r/g, "").split("\n");
+      const inline = value => escapeHtml(value)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "<em>$1</em>");
+      const cells = line => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+      const isTableRow = line => /^\s*\|.*\|\s*$/.test(line);
+      const isSeparator = line => isTableRow(line) && cells(line).length > 1 && cells(line).every(cell => /^:?-{3,}:?$/.test(cell));
+      const out = []; let i = 0;
+      while (i < lines.length) {
+        if (/^\s*```/.test(lines[i])) {
+          const code=[]; i++;
+          while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+          if (i < lines.length) i++;
+          out.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`); continue;
+        }
+        if (isTableRow(lines[i]) && i+1 < lines.length && isSeparator(lines[i+1])) {
+          const heads=cells(lines[i]); i+=2; const rows=[];
+          while(i<lines.length && isTableRow(lines[i])) rows.push(cells(lines[i++]));
+          out.push(`<div class="table-scroll"><table><thead><tr>${heads.map(c=>`<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${heads.map((_,n)=>`<td>${inline(row[n]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`); continue;
+        }
+        const line=lines[i];
+        const heading=line.match(/^(#{1,3})\s+(.+)/);
+        const list=line.match(/^\s*([-*]|\d+[.)])\s+(.+)/);
+        if(heading){out.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`);i++;continue;}
+        if(list){const ordered=/^\d/.test(list[1]);const tag=ordered?"ol":"ul";const items=[];while(i<lines.length){const m=lines[i].match(/^\s*([-*]|\d+[.)])\s+(.+)/);if(!m||/^\d/.test(m[1])!==ordered)break;items.push(`<li>${inline(m[2])}</li>`);i++;}out.push(`<${tag}>${items.join("")}</${tag}>`);continue;}
+        if(!line.trim()){i++;continue;}
+        const para=[];while(i<lines.length&&lines[i].trim()&&!/^\s*```/.test(lines[i])&&!/^#{1,3}\s/.test(lines[i])&&!isTableRow(lines[i])&&!/^\s*([-*]|\d+[.)])\s+/.test(lines[i]))para.push(inline(lines[i++]));
+        out.push(`<p>${para.join("<br>")}</p>`);
+      }
+      return out.join("");
+    }
+
+    function addMessage(text, kind) {
+      const item = document.createElement("div");
+      item.className = `message ${kind}`;
+      if (kind === "assistant") item.innerHTML = renderMarkdown(text);
+      else item.textContent = text;
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+      return item;
+    }
+
+    function addSources(sources) {
+      if (!sources?.length) return;
+      const list = document.createElement("div");
+      list.className = "sources";
+      const heading = document.createElement("strong");
+      heading.textContent = "Sources";
+      list.appendChild(heading);
+      const ul = document.createElement("ul");
+      for (const source of sources) {
+        const li = document.createElement("li");
+        const repoRef = source.repo ? ` (${source.repo}${source.ref ? `@${source.ref}` : ""})` : "";
+        const label = `${source.id}: ${source.title || source.source_type}${repoRef} — ${source.locator || "source"}`;
+        if (source.url && /^https:\/\//i.test(source.url)) {
+          const a = document.createElement("a");
+          a.href = source.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = label;
+          li.appendChild(a);
+        } else {
+          li.textContent = label;
+        }
+        ul.appendChild(li);
+      }
+      list.appendChild(ul);
+      messages.appendChild(list);
+    }
+
+    async function connectLocal() {
+      try {
+        await api("/api/v1/status");
+        statusEl.textContent = "Local app ready · Jira Markdown folder enabled · no app token required";
+        document.getElementById("refresh").disabled = false;
+        document.getElementById("ingest").disabled = false;
+        await loadWorkspace();
+      } catch (error) {
+        statusEl.textContent = `Unable to load local app: ${error.message}`;
+      }
+    }
+
+    document.getElementById("ingest").addEventListener("click", async () => {
+      const button = document.getElementById("ingest"); button.disabled = true; button.textContent = "Starting…";
+      try {
+        await api("/api/v1/ingestion/run", { method: "POST" });
+        statusEl.textContent = "Ingestion queued. Refresh the inventory in a moment to see updated counts and run status.";
+        window.setTimeout(() => loadWorkspace().catch(error => { statusEl.textContent = error.message; }), 2500);
+      } catch (error) { statusEl.textContent = error.message; }
+      finally { button.disabled = false; button.textContent = "Refresh sources"; }
+    });
+
+    document.getElementById("refresh").addEventListener("click", async () => {
+      const button = document.getElementById("refresh"); button.disabled = true; button.textContent = "Refreshing…";
+      try { await loadWorkspace(); statusEl.textContent = "Resource inventory refreshed."; }
+      catch (error) { statusEl.textContent = error.message; }
+      finally { button.disabled = false; button.textContent = "Update view"; }
+    });
+    document.getElementById("resource-search").addEventListener("input", renderSources);
+    document.getElementById("resource-type").addEventListener("change", renderSources);
+    document.getElementById("more-sources").addEventListener("click", () => { visibleLimit += 100; renderSources(); });
+    connectLocal();
+    window.setInterval(() => { if (document.visibilityState === "visible") loadWorkspace().catch(() => {}); }, 5000);
+
+    document.getElementById("chat-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const questionEl = document.getElementById("question");
+      const question = questionEl.value.trim();
+      if (!question) return;
+      addMessage(question, "user");
+      questionEl.value = "";
+      const send = document.getElementById("send");
+      send.disabled = true;
+      const waiting = addMessage("Searching indexed sources…", "assistant");
+      try {
+        const response = await fetch("/api/v1/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "The request failed.");
+        waiting.innerHTML = renderMarkdown(data.answer);
+        addSources(data.citations);
+      } catch (error) {
+        waiting.textContent = `Unable to answer: ${error.message}`;
+      } finally {
+        send.disabled = false;
+        messages.scrollTop = messages.scrollHeight;
+      }
+    });
+  </script>
+</body>
+</html>

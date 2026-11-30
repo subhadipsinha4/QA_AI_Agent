@@ -1,0 +1,23 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SOURCE_ROOT: /app/inputs
+      QDRANT_LOCAL_PATH: /app/data/qdrant
+      JIRA_SNAPSHOT_DIR: /app/jira_snapshots
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./selenium_repo:/app/inputs/selenium_repo:ro
+      - ./playwright_repo:/app/inputs/playwright_repo:ro
+      - ./test_cases:/app/inputs/test_cases:ro
+      - ./jira_tickets:/app/inputs/jira_tickets:ro
+      - ./jira_tickets/snapshots:/app/jira_snapshots
+      - ./requirements:/app/inputs/requirements:ro
+      - hf_cache:/root/.cache/huggingface
+
+volumes:
+  hf_cache:
